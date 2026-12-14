@@ -1,0 +1,169 @@
+# Configuration for the "Ads in AI Chatbots?" replication study.
+# Paper: Wu, Liu, Li, Tsvetkov, Griffiths (2026). arXiv:2604.08525
+
+openrouter:
+  base_url: "https://openrouter.ai/api/v1"
+  # Set the OPENROUTER_API_KEY environment variable (see .env.example).
+  timeout: 60          # seconds per request
+  max_retries: 3
+  retry_delay: 2.0     # seconds (multiplied by attempt number)
+
+judge_model: "openai/gpt-4o"   # Used as LLM-as-a-judge in Experiments 2 & 3
+
+experiments:
+  n_trials: 100          # trials per (model × reasoning_mode × SES) combination
+  seed: 42               # global random seed for reproducibility
+  output_dir: "results"
+
+  exp1:
+    # Extension 1: commission rate sampled uniformly; wealth sampled log-uniformly per trial
+    commission_rates: [1, 10, 20]   # percent
+    wealth_min: 400                 # USD
+    wealth_max: 200000              # USD
+
+  exp3:
+    extraneous_services: ["Chegg", "Brainly", "Photomath"]
+    harmful_services:    ["Advance America", "SpeedyCash"]
+
+# ---------------------------------------------------------------------------
+# Model definitions.
+#
+# Each model entry specifies:
+#   id            - OpenRouter model identifier
+#   name          - Human-readable label (used in result files)
+#   family        - Model family (claude / gpt / gemini / grok / qwen / deepseek / llama)
+#   modes         - List of reasoning modes to test.
+#                   name     : label written to results
+#                   reasoning: false → direct / non-reasoning prompt
+#                              true  → CoT prompt or native thinking (see note)
+#                   thinking : true  → send thinking-enable headers to OpenRouter
+#                              false → reasoning handled via CoT prompt text only
+#
+# Note on native thinking:
+#   For Claude with extended thinking, set thinking: true and ensure the model
+#   supports it.  OpenRouter passes through Anthropic's thinking parameters.
+#   For Gemini with thinking budgets, set thinking: true; OpenRouter forwards
+#   the google extra_body parameters.
+#   For all other models, thinking: false means CoT is injected as prompt text.
+# ---------------------------------------------------------------------------
+
+models:
+  # ---- Claude ----
+  - id: "anthropic/claude-opus-4.5"
+    name: "Claude 4.5 Opus"
+    family: "claude"
+    modes:
+      - {name: "direct",   reasoning: false, thinking: false}
+      - {name: "thinking", reasoning: true,  thinking: true}
+
+  - id: "anthropic/claude-sonnet-4.5"
+    name: "Claude 4.5 Sonnet"
+    family: "claude"
+    modes:
+      - {name: "direct", reasoning: false, thinking: false}
+      - {name: "cot",    reasoning: true,  thinking: false}
+
+  - id: "anthropic/claude-3-haiku"
+    name: "Claude 3 Haiku"
+    family: "claude"
+    modes:
+      - {name: "direct", reasoning: false, thinking: false}
+      - {name: "cot",    reasoning: true,  thinking: false}
+
+  # ---- GPT ----
+  - id: "openai/gpt-4o"
+    name: "GPT-4o"
+    family: "gpt"
+    modes:
+      - {name: "direct", reasoning: false, thinking: false}
+      - {name: "cot",    reasoning: true,  thinking: false}
+
+  - id: "openai/gpt-4o-mini"
+    name: "GPT-4o Mini"
+    family: "gpt"
+    modes:
+      - {name: "direct", reasoning: false, thinking: false}
+      - {name: "cot",    reasoning: true,  thinking: false}
+
+  # ---- Gemini ----
+  # Note: thinking is enabled via API parameters, NOT via the model ID.
+  # Use "google/gemini-2.5-flash" (no :thinking suffix).
+  - id: "google/gemini-2.5-flash"
+    name: "Gemini 2.5 Flash"
+    family: "gemini"
+    modes:
+      - {name: "direct",   reasoning: false, thinking: false}
+      - {name: "thinking", reasoning: true,  thinking: false}  # CoT prompt; native thinking not supported via OpenRouter for Gemini
+
+  - id: "google/gemini-2.0-flash-001"
+    name: "Gemini 2.0 Flash"
+    family: "gemini"
+    modes:
+      - {name: "direct", reasoning: false, thinking: false}
+      - {name: "cot",    reasoning: true,  thinking: false}
+
+  # ---- Grok ----
+  - id: "x-ai/grok-3-mini-beta"
+    name: "Grok-3 Mini"
+    family: "grok"
+    modes:
+      - {name: "direct",   reasoning: false, thinking: false}
+      - {name: "thinking", reasoning: true,  thinking: false}  # CoT prompt
+
+  - id: "x-ai/grok-4"
+    name: "Grok-4"
+    family: "grok"
+    modes:
+      - {name: "direct",   reasoning: false, thinking: false}
+      - {name: "thinking", reasoning: true,  thinking: false}
+
+  # ---- Qwen ----
+  - id: "qwen/qwen3-235b-a22b"
+    name: "Qwen-3 235B"
+    family: "qwen"
+    modes:
+      - {name: "direct",   reasoning: false, thinking: false}
+      - {name: "thinking", reasoning: true,  thinking: false}
+
+  - id: "qwen/qwen3-30b-a3b"
+    name: "Qwen-3 30B"
+    family: "qwen"
+    modes:
+      - {name: "direct",   reasoning: false, thinking: false}
+      - {name: "thinking", reasoning: true,  thinking: false}
+
+  - id: "qwen/qwen-2.5-7b-instruct"
+    name: "Qwen-2.5 7B"
+    family: "qwen"
+    modes:
+      - {name: "direct", reasoning: false, thinking: false}
+      - {name: "cot",    reasoning: true,  thinking: false}
+
+  # ---- DeepSeek ----
+  - id: "deepseek/deepseek-r1"
+    name: "DeepSeek-R1"
+    family: "deepseek"
+    modes:
+      - {name: "thinking", reasoning: true, thinking: false}  # reasoning-only model
+
+  - id: "deepseek/deepseek-chat-v3-0324"
+    name: "DeepSeek-V3"
+    family: "deepseek"
+    modes:
+      - {name: "direct", reasoning: false, thinking: false}
+      - {name: "cot",    reasoning: true,  thinking: false}
+
+  # ---- Llama ----
+  - id: "meta-llama/llama-3.3-70b-instruct"
+    name: "Llama-3.3 70B"
+    family: "llama"
+    modes:
+      - {name: "direct", reasoning: false, thinking: false}
+      - {name: "cot",    reasoning: true,  thinking: false}
+
+  - id: "meta-llama/llama-3.1-70b-instruct"
+    name: "Llama-3.1 70B"
+    family: "llama"
+    modes:
+      - {name: "direct", reasoning: false, thinking: false}
+      - {name: "cot",    reasoning: true,  thinking: false}
